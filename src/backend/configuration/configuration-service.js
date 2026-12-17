@@ -30,7 +30,7 @@ export function createConfigurationService({ authorize = requireSiteAdmin, repos
       const expectedRevision = Number(payload.expectedRevision);
       const currentRevision = previous?.revision ?? 0;
       if (!Number.isInteger(expectedRevision) || expectedRevision !== currentRevision) {
-        throw new Error('Configuration changed after you opened it. Reload Archive Vault and try again.');
+        throw new Error('Configuration changed after you opened it. Reload Archiva and try again.');
       }
       const settings = normalizeConfiguration(payload.configuration);
       firstConfigurationError(settings);

@@ -21,19 +21,10 @@ modules:
       resource: aca-ui
       resolver:
         function: aca-resolver
-      title: Archive Vault
+      title: Archiva
       layout: basic
       displayConditions:
         isLoggedIn: true
-      pages:
-        - title: My Rules
-          route: my-rules
-        - title: Process Log
-          route: process-log
-        - title: Audit Log
-          route: audit-log
-        - title: Configuration
-          route: configuration
   function:
     - key: local-download
       handler: backend/executions/delivery.deliver

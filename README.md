@@ -1,6 +1,10 @@
-# Codegeist 2026
+# Archiva · Codegeist 2026
 
-Archive Vault is a Jira Cloud app built with Forge. It previews a rule, exports matching issues and attachments to a ZIP and records the result in Process Log. Jira originals stay in place.
+Archiva is a Jira Cloud app built with Forge. It previews a rule, exports matching issues and attachments to a ZIP and records the result in Activity → Process log. Jira originals stay in place.
+
+## Navigation
+
+Open Archiva from Jira Apps. Overview shows active rules, unexpired archives and recent activity. Create exports in My Rules. Open Archives to browse issue folders or Attachments to preview images and text and download files. Star archives to add them to your personal Favorites. Stars do not extend the 24-hour ZIP lifetime. Activity includes the process and audit logs. Administrators can configure access and notifications in Settings.
 
 ## Build and test
 

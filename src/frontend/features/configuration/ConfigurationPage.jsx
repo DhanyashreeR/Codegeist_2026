@@ -9,7 +9,7 @@ const fields = [
   ['technicalUser', 'Technical user email', 'email', 'Legacy value. Forge uses Jira permissions.'],
   ['recentExecutionCount', 'Number of last executions to show', 'number', 'Controls the status indicators shown for each rule in the overview.'],
   ['errorMailRecipients', 'Error mail recipients', 'text', 'Comma-separated recipients for failed runs. Requires a Jira Automation incoming webhook and Send email action.'],
-  ['adminGroups', 'Archive Vault global admin groups', 'text', 'Comma-separated Jira group names whose members may manage all Archive Vault rules. When empty, Jira Site Admins are used.'],
+  ['adminGroups', 'Archiva global admin groups', 'text', 'Comma-separated Jira group names whose members may manage all Archiva rules. When empty, Jira Site Admins are used.'],
   ['auditRetentionDays', 'Delete audit entries older than (days)', 'number', 'Retention policy value for audit-history maintenance.'],
   ['allowedJiraBaseUrl', 'Run rules only for this Jira Base URL', 'url', 'Legacy setting.'],
 ];
@@ -82,7 +82,7 @@ export function ConfigurationPage({ configuration, rules = [], auditEntries = []
       <button type="button" className={tab === 'audit' ? 'active' : ''} onClick={() => setTab('audit')}>Global settings audit log</button>
     </nav>
     {tab === 'audit' ? <ConfigurationAuditLog entries={auditEntries}/> : <form className="configuration-card" onSubmit={submit}>
-    <div className="configuration-heading"><div><h1>Archive Vault Plugin – Configuration</h1></div>{configuration.updatedAt && <small>Last saved {new Date(configuration.updatedAt).toLocaleString()}</small>}</div>
+    <div className="configuration-heading"><div><h1>Settings</h1></div>{configuration.updatedAt && <small>Last saved {new Date(configuration.updatedAt).toLocaleString()}</small>}</div>
 
     <fieldset className="configuration-section"><legend>Destinations and execution</legend><p>Forge runs without a local worker. Dry run previews matches. Manual and scheduled runs prepare ZIPs for 24 hours. Open Process Log to download or attach a ZIP to Confluence.</p>
       {fields.slice(0, 1).map(definition => <ConfigurationField key={definition[0]} draft={draft} errors={submitted ? errors : {}} definition={definition} onChange={update}/>)}
@@ -99,8 +99,8 @@ export function ConfigurationPage({ configuration, rules = [], auditEntries = []
             invalid={Boolean(submitted && errors.robustnessRuleIds)}
             placeholder="Select robustness rule/s"
             inputLabel="Select robustness rules"
-            availableLabel="Available Archive Vault rules"
-            emptyLabel="No Archive Vault rules available"
+            availableLabel="Available Archiva rules"
+            emptyLabel="No Archiva rules available"
             itemLabel={rule => `${rule.name || 'Unnamed rule'} (${rule.displayId ?? rule.id})`}
           />
           {submitted && errors.robustnessRuleIds && <small>{errors.robustnessRuleIds}</small>}

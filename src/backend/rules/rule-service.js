@@ -22,7 +22,7 @@ function requireRuleId(value) {
 function requireCurrentRule(rule, expectedRevision) {
   if (!rule || rule.deletedAt) throw new Error('This archival rule no longer exists.');
   if (!Number.isInteger(expectedRevision) || expectedRevision !== rule.revision) {
-    throw new Error('This rule changed after you opened it. Reload Archive Vault and try again.');
+    throw new Error('This rule changed after you opened it. Reload Archiva and try again.');
   }
 }
 
@@ -147,11 +147,11 @@ export function createRuleService({
 
       const configuration = normalizeConfiguration(await loadConfiguration() ?? {});
       if (!configuration.manualRuleExecutionEnabled) {
-        throw new Error('Manual rule execution is disabled in Archive Vault Configuration.');
+        throw new Error('Manual rule execution is disabled in Archiva Configuration.');
       }
       const dryRun = payload.dryRun === true;
       if (dryRun && !configuration.dryRunExecutionEnabled) {
-        throw new Error('Dry-run execution is disabled in Archive Vault Configuration.');
+        throw new Error('Dry-run execution is disabled in Archiva Configuration.');
       }
 
       const timestamp = now();

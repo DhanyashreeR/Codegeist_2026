@@ -20,7 +20,7 @@ export function createAuditRetentionHandler({
     const configuration = normalizeConfiguration(await loadConfiguration() ?? {});
     const cutoff = retentionCutoff(now(), configuration.auditRetentionDays);
     const deleted = await removeOlderThan(cutoff) + await removeConfigurationOlderThan(cutoff);
-    logger.info(`Archive Vault audit retention removed ${deleted} entries older than ${cutoff.toISOString()}.`);
+    logger.info(`Archiva audit retention removed ${deleted} entries older than ${cutoff.toISOString()}.`);
     return { deleted, cutoff: cutoff.toISOString() };
   };
 }

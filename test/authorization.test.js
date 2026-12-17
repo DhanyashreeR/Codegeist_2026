@@ -58,7 +58,7 @@ test('project administrators receive only their administered project IDs', async
 });
 
 test('requires configured group, Site Admin fallback, or project-admin permission', async () => {
-  await assert.rejects(harness().requireAcaAccess(signedIn), /Archive Vault access requires/);
+  await assert.rejects(harness().requireAcaAccess(signedIn), /Archiva access requires/);
 });
 
 test('failed group lookup fails closed but does not block valid project-admin access', async () => {

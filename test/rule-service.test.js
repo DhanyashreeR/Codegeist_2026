@@ -150,7 +150,7 @@ test('rejects invalid input before storage is called', async () => {
 test('rejects unauthorized access before storage is called', async () => {
   let writes = 0;
   const { service } = harness({
-    authorize: async () => { throw new Error('Archive Vault access requires project-administrator permission.'); },
+    authorize: async () => { throw new Error('Archiva access requires project-administrator permission.'); },
     persist: async () => { writes += 1; },
   });
   await assert.rejects(service.saveRule({ draft: validDraft(), requestId: RULE_ID }, {}), /administrator/);

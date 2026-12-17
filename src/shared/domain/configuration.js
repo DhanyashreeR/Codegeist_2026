@@ -74,7 +74,7 @@ export function validateConfiguration(configuration) {
   if (!Number.isInteger(configuration.recentExecutionCount) || configuration.recentExecutionCount < 1 || configuration.recentExecutionCount > 20) errors.recentExecutionCount = 'Choose between 1 and 20 executions.';
   if (configuration.errorMailRecipients.length > 20 || configuration.errorMailRecipients.some(value => value.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))) errors.errorMailRecipients = 'Enter at most 20 valid email addresses.';
   if (configuration.robustnessRuleIds.length > 20 || configuration.robustnessRuleIds.some(value => !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value))) {
-    errors.robustnessRuleIds = 'Select at most 20 existing Archive Vault rules.';
+    errors.robustnessRuleIds = 'Select at most 20 existing Archiva rules.';
   }
   if (configuration.adminGroups.length > 20 || configuration.adminGroups.some(value => value.length > 120)) errors.adminGroups = 'Enter at most 20 valid Jira group names.';
   if (!Number.isInteger(configuration.auditRetentionDays) || configuration.auditRetentionDays < 1 || configuration.auditRetentionDays > 3650) errors.auditRetentionDays = 'Choose between 1 and 3,650 days.';

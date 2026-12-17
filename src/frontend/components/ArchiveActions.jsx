@@ -1,3 +1,4 @@
+import {saveFile,verifiedZip} from '../domain/explorer.js';
 import React,{useEffect,useState} from 'react';
 import {invoke} from '@forge/bridge';
 
@@ -21,21 +22,7 @@ export function ArchiveActions({entry}){
        set('ZIP attached to Confluence page '+page);
        confirm(false);
      }else{
-       const {hash,count}=await artifact({id});
-       const chunks=[];
-       for(let i=0;i<count;i++){
-         set('Downloading '+(i+1)+' of '+count);
-         const data=await artifact({id,index:i});
-         chunks.push(Uint8Array.from(atob(data),c=>c.charCodeAt(0)));
-       }
-       const blob=new Blob(chunks,{type:'application/zip'});
-       const fingerprint=await crypto.subtle.digest('SHA-256',await blob.arrayBuffer());
-       if(Array.from(new Uint8Array(fingerprint),v=>v.toString(16).padStart(2,'0')).join('')!==hash)throw Error('Checksum mismatch. Please retry.');
-       const a=document.createElement('a');
-       a.href=URL.createObjectURL(blob);
-       a.download='ArchiveVault-'+id+'.zip';
-       document.body.appendChild(a);a.click();a.remove();
-       setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+       saveFile(await verifiedZip(id,artifact,set),'Archiva-'+id+'.zip');
        set('Verified ZIP sent to your browser. Check Downloads.');
      }
    }catch(e){set(String(e));}finally{wait(false);}

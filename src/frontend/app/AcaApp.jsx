@@ -1,5 +1,7 @@
+import {Navigation,Overview} from './Navigation.jsx';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { view } from '@forge/bridge';
+import {Explorer} from '../features/Explorer.jsx';
+import { invoke, view } from '@forge/bridge';
 import { RuleForm } from '../features/rules/RuleForm.jsx';
 import { RulesPage } from '../features/rules/RulesPage.jsx';
 import { AuditLogPage } from '../features/logs/AuditLogPage.jsx';
@@ -11,6 +13,7 @@ const upsertRule = (rules, rule) => rules.some(item => item.id === rule.id)
   ? rules.map(item => item.id === rule.id ? rule : item)
   : [...rules, rule];
 
+const favorites=payload=>invoke('archiva:favorites',payload);
 export function AcaApp({ client }) {
   const [access, setAccess] = useState(/** @type {any} */ (null));
   const [catalog, setCatalog] = useState();
@@ -20,7 +23,7 @@ export function AcaApp({ client }) {
   const [configuration, setConfiguration] = useState(/** @type {any} */ (null));
   const [configurationAudit, setConfigurationAudit] = useState([]);
   const [editor, setEditor] = useState(null);
-  const [page, setPage] = useState('rules');
+  const [page, setPage] = useState('overview');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -45,11 +48,11 @@ export function AcaApp({ client }) {
   }, [client]);
 
   useEffect(() => {
-    void refresh().catch(reason => setError(reason instanceof Error ? reason.message : 'Unable to load Archive Vault.'));
+    void refresh().catch(reason => setError(reason instanceof Error ? reason.message : 'Unable to load Archiva.'));
   }, [refresh]);
 
   useEffect(() => {
-    if (!access || busy || editor || !['rules','process','audit'].includes(page)) return;
+    if (!access || busy || editor || !['overview','rules','process','audit','explorer','attachments','favorites'].includes(page)) return;
     let stopped = false, loading = false;
     const timer = setInterval(async () => {
       if (loading || document.hidden) return;
@@ -72,7 +75,7 @@ export function AcaApp({ client }) {
     setPage(nextPage);
     setEditor(null);
     setNotice('');
-    if (nextPage === 'process' || nextPage === 'rules') {
+    if (nextPage === 'explorer' || nextPage === 'process' || nextPage === 'rules') {
       void client.processes().then(setProcesses).catch(reason => setError(reason instanceof Error ? reason.message : 'Unable to load process logs.'));
     }
   }, [client]);
@@ -91,7 +94,7 @@ export function AcaApp({ client }) {
         activatePage(pageFromPathname(location.pathname));
       });
     }).catch(reason => {
-      if (mounted) setError(reason instanceof Error ? reason.message : 'Unable to initialize Archive Vault page navigation.');
+      if (mounted) setError(reason instanceof Error ? reason.message : 'Unable to initialize Archiva page navigation.');
     });
 
     return () => {
@@ -113,7 +116,7 @@ export function AcaApp({ client }) {
 
   useEffect(() => {
     if (!access || access.canConfigure || page !== 'configuration') return;
-    setError('Jira Site Admin or Jira Administrator permission is required for Archive Vault Configuration.');
+    setError('Jira Site Admin or Jira Administrator permission is required for Archiva Configuration.');
   }, [access, page]);
 
   function applyChange(result, remove = false) {
@@ -168,18 +171,18 @@ export function AcaApp({ client }) {
     }
   }
 
-  return <div className="aca-shell">
-    <header className="app-title">Archive Vault</header>
-    <nav className="main-tabs" aria-label="Archive Vault pages">
-      {[['rules', 'My rules'], ['process', 'Process log'], ['audit', 'Audit log']].map(([key, label]) =>
-        <button key={key} className={`tab ${page === key ? 'active' : ''}`} disabled={Boolean(editor)} onClick={() => showPage(key)}>{label}</button>)}
-    </nav>
+  return <div className="aca-shell archiva">
+    <Navigation page={page} go={showPage} editing={!!editor} admin={access?.canConfigure}/>
+    <div className="arch-main">
+    {['process','audit'].includes(page)&&<div className="arch-activity">{[['process','Process log'],['audit','Audit log']].map(([id,label])=><button key={id} className={page===id?'active':''} onClick={()=>showPage(id)}>{label}</button>)}</div>}
 
     {error && <div className="message error"><div><strong>Unable to complete the request</strong><p>{error}</p></div><button onClick={() => { setError(''); void refresh().catch(reason => setError(String(reason))); }}>Retry</button></div>}
     {notice && !editor && <div className="message success"><span>{notice}</span><button className="link-button" onClick={() => setNotice('')}>Dismiss</button></div>}
 
     {!access || !catalog || !configuration
-      ? <main className="loading"><span className="spinner"/><span>Loading Archive Vault…</span></main>
+      ? <main className="loading"><span className="spinner"/><span>Loading Archiva…</span></main>
+      : page === 'overview' ? <Overview rules={rules} processes={processes} go={showPage}/>
+      : ['explorer','attachments','favorites'].includes(page) ? <Explorer key={page} mode={page} favorites={favorites} processes={processes} artifact={payload=>invoke('vault:artifact',payload)}/>
       : page === 'rules'
         ? <RulesPage rules={rules} executions={processes} executionLimit={configuration.recentExecutionCount} catalog={catalog} busy={busy} onCreate={() => { setNotice(''); setEditor('new'); }} onEdit={setEditor}
             manualExecutionEnabled={access.manualRuleExecutionEnabled} dryRunEnabled={access.dryRunExecutionEnabled}
@@ -190,9 +193,9 @@ export function AcaApp({ client }) {
         : page === 'configuration'
           ? access.canConfigure
             ? <ConfigurationPage configuration={configuration} rules={rules} auditEntries={configurationAudit} busy={busy} onSave={saveConfiguration}/>
-            : <main className="loading"><span>You do not have permission to open Archive Vault Configuration.</span></main>
+            : <main className="loading"><span>You do not have permission to open Archiva Configuration.</span></main>
           : <main className="log-background">{page === 'process'
             ? <ProcessLogPage entries={processes} catalog={catalog} loadDetails={client.executionDetails}/>
             : <AuditLogPage entries={audit} catalog={catalog}/>}</main>}
-  </div>;
+  </div></div>;
 }

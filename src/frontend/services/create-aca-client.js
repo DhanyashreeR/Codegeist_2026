@@ -10,7 +10,7 @@ async function collectPages(functionKey) {
     items.push(...page.items);
     cursor = page.nextCursor;
     pageCount += 1;
-    if (pageCount > 100) throw new Error('Archive Vault storage returned too many pages. Narrow the requested data set.');
+    if (pageCount > 100) throw new Error('Archiva storage returned too many pages. Narrow the requested data set.');
   } while (cursor);
   return items;
 }
@@ -20,7 +20,7 @@ export function createAcaClient() {
   return {
     access: () => invoke('access:get'),
     // Jira catalog data remains a direct, user-scoped frontend request. Only
-    // Archive Vault-owned rule data crosses the resolver boundary introduced in Step 2.
+    // Archiva-owned rule data crosses the resolver boundary introduced in Step 2.
     catalog: access => catalogPromise ??= fetchJiraCatalog(requestJira)
       .then(catalog => filterCatalogForAccess(catalog, access))
       .catch(error => { catalogPromise = undefined; throw error; }),

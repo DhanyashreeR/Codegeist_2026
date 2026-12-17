@@ -7,7 +7,7 @@ const ADMINISTER_JIRA = 'ADMINISTER';
 
 function requireSignedInActor(context) {
   if (!context?.accountId || context.accountType === 'anonymous') {
-    throw new Error('You must be signed in to access Archive Vault.');
+    throw new Error('You must be signed in to access Archiva.');
   }
   return context.accountId;
 }
@@ -57,7 +57,7 @@ async function loadSiteAdminGroupIds(request) {
   for (let pageNumber = 0; pageNumber < 100; pageNumber += 1) {
     const page = await jsonResponse(
       await request(startAt),
-      'Archive Vault could not verify Jira Site Admin groups.',
+      'Archiva could not verify Jira Site Admin groups.',
     );
     const values = Array.isArray(page?.values) ? page.values : [];
     for (const id of groupIds(values)) ids.add(id);
@@ -81,7 +81,7 @@ async function loadSiteAdminGroupIds(request) {
  * @property {boolean} dryRunExecutionEnabled
  */
 
-/** Resolve the current user's Archive Vault role from authoritative Jira data. */
+/** Resolve the current user's Archiva role from authoritative Jira data. */
 export function createAccessService({
   loadConfiguration = getConfiguration,
   projectsRequest = requestAdministeredProjects,
@@ -99,7 +99,7 @@ export function createAccessService({
     try {
       const groups = await jsonResponse(
         await groupsRequest(accountId),
-        'Archive Vault could not verify the current user’s Jira groups.',
+        'Archiva could not verify the current user’s Jira groups.',
       );
       if (configuration.adminGroups.length) {
         const memberships = normalizedGroupNames(groups);
@@ -112,20 +112,20 @@ export function createAccessService({
     } catch (error) {
       // Fail closed for global and Site Admin paths. The user may still qualify
       // as a project administrator through Jira's permission API below.
-      logger.warn('Archive Vault administrator-group verification failed.', error);
+      logger.warn('Archiva administrator-group verification failed.', error);
     }
 
     try {
       const permissions = await jsonResponse(
         await adminPermissionRequest(context.offline ? accountId : undefined),
-        'Archive Vault could not verify Jira administrator permission.',
+        'Archiva could not verify Jira administrator permission.',
       );
       isJiraAdmin = permissions?.permissions?.[ADMINISTER_JIRA]?.havePermission === true;
     } catch (error) {
       // Centralized Atlassian administration does not always expose Site Admin
       // through Jira's site-admin groups. ADMINISTER is the authoritative Jira
       // permission fallback and still excludes ordinary project administrators.
-      logger.warn('Archive Vault Jira administrator-permission verification failed.', error);
+      logger.warn('Archiva Jira administrator-permission verification failed.', error);
     }
 
     const isGlobalAdmin = configuredGroupMember || (!configuration.adminGroups.length && isSiteAdmin);
@@ -134,7 +134,7 @@ export function createAccessService({
     if (!isGlobalAdmin) {
       const permitted = await jsonResponse(
         await projectsRequest(context.offline ? accountId : undefined),
-        'Archive Vault could not verify your Jira project permissions. Try again.',
+        'Archiva could not verify your Jira project permissions. Try again.',
       );
       for (const project of Array.isArray(permitted?.projects) ? permitted.projects : []) {
         if (project?.id !== undefined) administeredProjectIds.add(String(project.id));
@@ -156,14 +156,14 @@ export function createAccessService({
   async function requireAcaAccess(context) {
     const access = await resolveAccess(context);
     if (!access.isGlobalAdmin && !access.administeredProjectIds.size) {
-      throw new Error('Archive Vault access requires configured administrator-group membership or Jira project-administrator permission.');
+      throw new Error('Archiva access requires configured administrator-group membership or Jira project-administrator permission.');
     }
     return access;
   }
 
   async function requireSiteAdmin(context) {
     const access = await resolveAccess(context);
-    if (!access.canConfigure) throw new Error('Jira Site Admin or Jira Administrator permission is required for Archive Vault Configuration.');
+    if (!access.canConfigure) throw new Error('Jira Site Admin or Jira Administrator permission is required for Archiva Configuration.');
     return access;
   }
 
@@ -192,7 +192,7 @@ export function canAccessRecord(access, record) {
 /** Reject direct resolver calls without revealing whether a rule exists. */
 export function requireRecordAccess(access, record) {
   if (!record || !canAccessRecord(access, record)) {
-    throw new Error('The requested Archive Vault record does not exist or you are not authorized to access it.');
+    throw new Error('The requested Archiva record does not exist or you are not authorized to access it.');
   }
   return record;
 }

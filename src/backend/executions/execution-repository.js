@@ -53,7 +53,7 @@ export async function listExecutionIssueDetails(executionId) {
     cursor = page.nextCursor;
     if (!cursor) return items;
   }
-  throw new Error('Archive Vault execution issue details exceeded the pagination safety limit.');
+  throw new Error('Archiva execution issue details exceeded the pagination safety limit.');
 }
 
 export async function listExecutionPage(cursor) {

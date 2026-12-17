@@ -1,10 +1,14 @@
 /**
  * Forge appends each manifest page route to the global-page URL. Keeping the
- * route mapping in one place prevents Jira sidebar navigation and Archive Vault's own
+ * route mapping in one place prevents Jira sidebar navigation and Archiva's own
  * tabs from drifting apart.
  */
 export const PAGE_ROUTES = Object.freeze({
+  overview: '/overview',
+  attachments: '/attachments',
+  favorites: '/favorites',
   rules: '/my-rules',
+  explorer: '/explorer',
   process: '/process-log',
   audit: '/audit-log',
   configuration: '/configuration',
@@ -17,7 +21,7 @@ const PAGE_BY_ROUTE = new Map(
 
 /**
  * Jira opens the global-page root when the user selects the app heading.
- * Treat that root, unknown paths, and trailing slashes as My Rules so users
+ * Treat that root, unknown paths, and trailing slashes as Overview so users
  * always land on a useful page.
  *
  * @param {string | undefined} pathname
@@ -26,5 +30,5 @@ export function pageFromPathname(pathname) {
   const normalized = pathname && pathname !== '/'
     ? `/${pathname.replace(/^\/+|\/+$/g, '')}`
     : '/';
-  return PAGE_BY_ROUTE.get(normalized) ?? 'rules';
+  return PAGE_BY_ROUTE.get(normalized) ?? 'overview';
 }

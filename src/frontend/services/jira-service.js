@@ -33,7 +33,7 @@ export async function fetchJiraCatalog(request) {
   };
 }
 
-/** Limit project choices to the projects the backend authorized for Archive Vault. */
+/** Limit project choices to the projects the backend authorized for Archiva. */
 export function filterCatalogForAccess(catalog, access) {
   if (access?.isGlobalAdmin) return catalog;
   const allowed = new Set((access?.administeredProjectIds ?? []).map(String));

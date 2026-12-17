@@ -62,7 +62,7 @@ async function listAllRuleRecords() {
     cursor = page.nextCursor;
     if (!cursor) return rules;
   }
-  throw new Error('Archive Vault rule-number migration exceeded the pagination safety limit.');
+  throw new Error('Archiva rule-number migration exceeded the pagination safety limit.');
 }
 
 /**
@@ -154,7 +154,7 @@ export async function deleteAuditOlderThan(cutoff) {
     }
     cursor = page.nextCursor;
     if (!cursor) break;
-    if (pageNumber === 99) throw new Error('Archive Vault audit retention exceeded the pagination safety limit.');
+    if (pageNumber === 99) throw new Error('Archiva audit retention exceeded the pagination safety limit.');
   }
   for (const key of keys) await kvs.delete(key);
   return keys.length;

@@ -1,0 +1,44 @@
+.vault{max-width:1420px;margin:auto;padding:30px 4%;color:#172b4d;font:14px/1.45 "Segoe UI",sans-serif}
+.vault button,.vault input,.vault select{font:inherit;color:inherit;cursor:pointer;background:white;border:0;border-radius:7px;display:flex;align-items:center;gap:8px;padding:8px 12px}
+.vault button:hover:not(:disabled){background:#eef5ff;color:#0055cc}
+.vault button:disabled{cursor:default}
+.vault button:focus-visible{outline:3px solid #579dff}
+.vhead,.vtools,.vpath,.vmodes,.vtypes,.vtools label{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.vhead{justify-content:space-between}
+.vault h1{font-size:26px;letter-spacing:-.7px;margin:0}
+.vault .vprimary{background:#0c66e4;color:white;font-weight:600}
+.vpath{margin:12px 0 24px;color:#526682}
+.vpath button{padding:0;color:#0c66e4}
+.vpath button:disabled{color:inherit}
+.vpath time,.vmodes{margin-left:auto}
+.vtools label,.vtools select,.vmodes{border:1px solid #cdd6e2;border-radius:8px;height:38px}
+.vtools label{flex:1;min-width:150px;max-width:460px;gap:0;padding-left:12px;color:#526682;flex-wrap:nowrap}
+.vtools input{flex:1;width:0;cursor:text;outline:none;background:transparent}
+.vtools label:focus-within{outline:2px solid #0c66e4}
+.vmodes{padding:3px;gap:2px}
+.vmodes button{padding:6px 10px;border-radius:5px}
+.vmodes button[aria-pressed=true],.vtypes button[aria-pressed=true]{color:#0055cc;background:#e9f2ff}
+.vtypes{margin-top:20px;gap:4px}
+.vtypes button{font-weight:600;padding:6px 10px}
+.vtypes small{font-size:12px}
+.vbody{margin-top:20px}
+.vbody.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(290px,33%);gap:20px}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(215px,100%),1fr));gap:16px}
+.vault .vitem{border:1px solid #dce3ec;border-radius:12px;display:grid;text-align:left;gap:5px;padding:18px;width:100%;overflow-wrap:anywhere;transition:box-shadow .15s}
+.vgrid .vitem{grid-template-columns:1fr auto;grid-template-rows:auto 1fr auto}
+.vgrid :is(.vitem strong,.vitem svg,.vitem b,.vitem em){grid-column:1/-1}
+.vgrid strong{margin:8px 0;font-size:15px;line-height:1.4}
+.vitem span,.vitem small,.vitem em, .vault aside small{color:#526682;font:12px/1.5 "Segoe UI",sans-serif}
+.vitem span{font-weight:600;color:#165bb7}
+.vitem:disabled{opacity:.7}
+.vitem[aria-pressed=true],.vault .vitem:hover:not(:disabled){border-color:#85b8ff;background:#f5f9ff;box-shadow:0 3px 10px #091e4212}
+.vlist .vitem{display:flex;gap:18px;border:0;border-bottom:1px solid #dce3ec;border-radius:0;padding:12px;flex-wrap:wrap}
+.vlist strong{flex:1;min-width:120px}
+.vfile{display:grid;place-items:center;background:#eae6ff;color:#5e4db2;border-radius:6px;width:42px;height:36px;font-size:11px}
+.vault aside{background:#f6f8fb;padding:20px;border-radius:12px;overflow-wrap:anywhere;min-width:0}
+.vault .vclose{float:right;padding:6px}
+.vault h2{font-size:18px;margin:8px 0}
+.vault pre{overflow:auto;white-space:pre-wrap;max-height:320px;background:white;padding:12px}
+.vault img{max-width:100%;max-height:280px;margin-bottom:16px}
+.vempty{text-align:center;padding:48px;color:#526682}
+@media(max-width:760px){.vbody.split{display:flex;flex-direction:column-reverse}.vpath time{margin:0}.main-tabs{overflow:auto}.vault{padding:18px}}

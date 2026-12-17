@@ -43,7 +43,7 @@ export async function deleteConfigurationAuditOlderThan(cutoff) {
     }
     cursor = page.nextCursor;
     if (!cursor) break;
-    if (pageNumber === 99) throw new Error('Archive Vault configuration audit retention exceeded the pagination safety limit.');
+    if (pageNumber === 99) throw new Error('Archiva configuration audit retention exceeded the pagination safety limit.');
   }
   for (const key of keys) await kvs.delete(key);
   return keys.length;

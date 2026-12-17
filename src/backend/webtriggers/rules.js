@@ -51,7 +51,7 @@ async function collectRules(listPage) {
     cursor = page.nextCursor;
     if (!cursor) return rules.sort((left, right) => left.id.localeCompare(right.id));
   }
-  throw new Error('Archive Vault rule retrieval exceeded the pagination safety limit.');
+  throw new Error('Archiva rule retrieval exceeded the pagination safety limit.');
 }
 
 export function createRulesWebtrigger({
@@ -85,7 +85,7 @@ export function createRulesWebtrigger({
       } catch (error) {
         if (error instanceof WorkerRuleInputError) return json(400, { error: error.message });
         if (error instanceof WorkerRuleConflictError) return json(409, { error: error.message });
-        logger.error('Archive Vault web trigger failed to update a worker rule.', error);
+        logger.error('Archiva web trigger failed to update a worker rule.', error);
         return json(500, { error: 'Unable to update archival rule.' });
       }
     }
@@ -108,7 +108,7 @@ export function createRulesWebtrigger({
         },
       });
     } catch (error) {
-      logger.error('Archive Vault web trigger failed to retrieve rules.', error);
+      logger.error('Archiva web trigger failed to retrieve rules.', error);
       return json(500, { error: 'Unable to retrieve archival rules.' });
     }
   };

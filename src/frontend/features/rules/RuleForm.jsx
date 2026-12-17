@@ -57,7 +57,7 @@ export function RuleForm({ rule, defaultPath = "", catalog, onSave, onCancel, on
   }
 
   return <div className="rule-form">
-    <div className="form-heading"><div><h2>{rule ? 'Edit archival rule' : 'Create archival rule'}</h2><p>Configure what Jira data Archive Vault should archive and when it should run.</p></div></div>
+    <div className="form-heading"><div><h2>{rule ? 'Edit archival rule' : 'Create archival rule'}</h2><p>Configure what Jira data Archiva should archive and when it should run.</p></div></div>
     {error && <div className="message error"><span>{error}</span></div>}
 
     <Field id="projects" label="Projects *" error={errors.projects} className="form-row">

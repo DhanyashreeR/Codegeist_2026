@@ -48,7 +48,7 @@ export function createExecutionWebtrigger({
       if (error instanceof SyntaxError || /required|must|invalid|cannot|does not exist|belongs/.test(String(error?.message))) {
         return json(400, { error: error.message });
       }
-      logger.error('Archive Vault execution web trigger failed.', error);
+      logger.error('Archiva execution web trigger failed.', error);
       return json(500, { error: 'Unable to record execution log.' });
     }
   };

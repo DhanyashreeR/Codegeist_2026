@@ -28,7 +28,7 @@ async function loadDisplayName(accountId, request, logger, now) {
     displayNameCache.set(accountId, { displayName, expiresAt: now + CACHE_TTL_MS });
     return [accountId, displayName];
   } catch (error) {
-    logger.warn(`Archive Vault could not resolve the audit author ${accountId}; the account ID will be shown.`, error);
+    logger.warn(`Archiva could not resolve the audit author ${accountId}; the account ID will be shown.`, error);
     return [accountId, accountId];
   }
 }
