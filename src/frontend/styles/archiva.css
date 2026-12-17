@@ -54,3 +54,20 @@
 .archiva .vstar[aria-pressed=true]{color:#b97500}
 @media(max-width:980px){.arch-metrics i{display:none}.arch-metrics button{display:flex;align-items:start;flex-direction:column;padding:16px}.archiva{grid-template-columns:178px minmax(0,1fr)}.arch-nav{padding-inline:8px}.archiva .vbody.split{display:flex;flex-direction:column-reverse}}
 @media(max-width:760px){.archiva{display:block}.arch-nav{flex-direction:row;position:static;height:auto;overflow:auto;padding:10px;align-items:center}.arch-brand{margin:0 8px;font-size:18px}.arch-nav button{padding:10px}.arch-metrics{gap:8px}.arch-metrics button{padding:10px;font-size:12px}.arch-metrics strong{font-size:22px}.arch-nav button:nth-child(8){margin:0}}
+
+.archiva .toolbar .rule-scope{min-width:148px;padding:0 12px;background:white;color:var(--ink);font:inherit;border:1px solid #cdd6e2;border-radius:8px;cursor:pointer}
+.archiva .toolbar .rule-scope:focus-visible{outline:2px solid var(--violet);outline-offset:1px}
+.af .vhead select{border:1px solid #dcd8ed;max-width:100%;text-overflow:ellipsis}
+.af .vtools{margin:22px 0;color:#56617c}
+.af .vtools span{margin-left:auto}
+.af-table{background:white;border:1px solid #dedbea;border-radius:14px;overflow:hidden;align-self:start}
+.af-row{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) 100px 86px 42px;gap:8px;padding:11px 18px;border-bottom:1px solid #efedf6;font-size:13px;color:#53617d}
+.af-row:first-child{background:#faf9ff;font-weight:600;padding-block:15px}
+.af-row:last-child{border:0}
+.af-row[data-active=true],.af-row:not(:first-child):hover{background:#f6f4ff}
+.af-row strong{color:#5541b3;overflow-wrap:anywhere}
+.af-row button{background:transparent}
+.af-row .af-name{padding:0;text-align:left;overflow-wrap:anywhere;color:#212c46;font-size:14px;font-weight:600;gap:14px}
+.af-name b{flex-shrink:0}
+.af aside{background:white;border:1px solid #dedbea}
+@media(max-width:800px){.af-row{grid-template-columns:minmax(0,1fr) 64px 58px 32px;gap:4px;padding:10px 6px}.af-name b{display:none}.af-row button{padding:5px}}

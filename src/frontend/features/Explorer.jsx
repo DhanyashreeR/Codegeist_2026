@@ -25,8 +25,82 @@ function Preview({file}){
  return <p>Download to view this file.</p>
 }
 
-export function Explorer({processes,artifact,initial=null,mode='explorer',favorites}){
- const filesOnly=mode==='attachments';
+export function Explorer(props){
+ return props.mode==='attachments'?<AttachmentList {...props}/>:<ArchiveBrowser {...props}/>;
+}
+
+function extension(name){
+ return name.includes('.')?name.split('.').pop().toUpperCase():'File';
+}
+
+function AttachmentList({processes,artifact,initial}){
+ const [now,tick]=useState(Date.now());
+ const [selected,choose]=useState(initial?.id||'');
+ const [run,setRun]=useState(initial);
+ const [file,preview]=useState(null);
+ const [query,search]=useState(''),[type,filter]=useState('');
+ const [message,status]=useState(''),[failed,fail]=useState(false),[retry,again]=useState(0);
+ useEffect(()=>{const timer=setInterval(()=>tick(Date.now()),15000);return ()=>clearInterval(timer)},[]);
+ const rows=initial?[initial]:processes.filter(r=>r.status==='Succeeded'&&!r.dryRun&&r.exported>0&&r.packageLocation?.startsWith('Forge ZIP')&&Date.parse(r.endedAt)+86400000>now);
+ const id=rows.find(r=>r.id===selected)?.id||rows[0]?.id;
+ // A status refresh replaces row objects. Only fetch on a different run or a retry.
+ useEffect(()=>{
+   if(initial)return;
+   let live=true;
+   preview(null);filter('');search('');setRun(null);fail(false);status('');
+   if(!id)return;
+   status('Loading files…');
+   verifiedZip(id,async payload=>{
+     if(!live)throw Error('Cancelled');
+     return artifact(payload);
+   },progress=>{if(live)status(progress)})
+   .then(bytes=>{
+     if(!live)return;
+     setRun({id,...openPackage(bytes)});status('');choose(id);
+   }).catch(e=>{if(live){fail(true);status(e.message||String(e))}});
+   return ()=>{live=false};
+ },[id,retry]);
+ const files=run&&run.id===id?run.issues.flatMap(i=>i.attachments):[];
+ const types=Array.from(new Set(files.map(f=>extension(f.name)))).sort();
+ const visible=files.filter(f=>(!type||extension(f.name)===type)&&match(f,query));
+ const active=visible.includes(file)?file:null;
+ return <main className="vault af">
+  <div className="vhead"><h1>Attachments</h1>
+   {id&&<select aria-label="Archive run" value={id} onChange={e=>choose(e.target.value)}>
+    {rows.map(r=><option key={r.id} value={r.id}>{r.ruleName} · {date(r.endedAt)}</option>)}
+   </select>}
+  </div>
+  {id&&<div className="vtools">
+   <label><Icon name="search"/><input type="search" aria-label="Search files" placeholder="File name or issue key" value={query} onChange={e=>{search(e.target.value);preview(null)}}/></label>
+   <select aria-label="File type" value={type} onChange={e=>{filter(e.target.value);preview(null)}}><option value="">All file types</option>
+    {types.map(t=><option key={String(t)}>{String(t)}</option>)}
+   </select>
+   {files.length>0&&<span>{count(visible.length,'file')}</span>}
+  </div>}
+  {message&&<div role="status">{message}{failed&&<button onClick={()=>again(retry+1)}>Retry</button>}</div>}
+  {!id&&<p className="vempty">No unexpired archives with attachments</p>}
+  {run&&run.id===id&&<div className={'vbody'+(active?' split':'')}>
+   <div className="af-table">
+    <div className="af-row"><span>File name</span><span>Issue</span><span>Size</span></div>
+    {visible.map(f=><div className="af-row" key={f.path} data-active={active===f}>
+      <button className="af-name" onClick={()=>preview(f)}><b className="vfile" data-type={extension(f.name)}>{extension(f.name).slice(0,4)}</b>{f.name}</button>
+      <strong>{f.key}</strong><span>{size(f.data.length)}</span>
+      <button aria-label={'Download '+f.name+' '+f.key} title="Download" onClick={()=>saveFile(f.data,f.name)}><Icon name="download"/></button>
+    </div>)}
+    {!visible.length&&<p className="vempty">No matching files</p>}
+   </div>
+   {active&&<aside>
+    <button className="vclose" aria-label="Close preview" onClick={()=>preview(null)}><Icon name="close"/></button>
+    <small>{active.key} · {size(active.data.length)}</small><h2>{active.name}</h2>
+    <Preview key={active.path} file={active}/>
+    <button className="vprimary" onClick={()=>saveFile(active.data,active.name)}><Icon name="download"/> Download file</button>
+   </aside>}
+  </div>}
+ </main>
+}
+
+function ArchiveBrowser({processes,artifact,initial=null,mode='explorer',favorites}){
+
  const [stars,setStars]=useState(/** @type {string[]} */([]));
  const [saving,save]=useState(true);
  useEffect(()=>{let live=true;favorites({}).then(ids=>{if(live)setStars(ids)}).catch(e=>{if(live)status(String(e))}).finally(()=>{if(live)save(false)});return ()=>{live=false}},[favorites]);
@@ -38,11 +112,11 @@ export function Explorer({processes,artifact,initial=null,mode='explorer',favori
  const [run,setRun]=useState(/** @type {any} */(initial));
  const [issue,pick]=useState(/** @type {any} */(null));
  const [file,preview]=useState(/** @type {any} */(null));
- const [query,search]=useState(''),[grid,layout]=useState(true),[tab,show]=useState(filesOnly?'Attachments':'Issues');
+ const [query,search]=useState(''),[grid,layout]=useState(true),[tab,show]=useState('Issues');
  const [message,status]=useState(''),[busy,wait]=useState(false),[now,tick]=useState(Date.now());
  const [filter,select]=useState('All');
  useEffect(()=>{const timer=setInterval(()=>tick(Date.now()),15000);return ()=>clearInterval(timer)},[]);
- function reset(){search('');preview(null);pick(null);show(filesOnly?'Attachments':'Issues');status('');select('All')}
+ function reset(){search('');preview(null);pick(null);show('Issues');status('');select('All')}
  async function enter(row){
    wait(true);
    try{
@@ -50,7 +124,7 @@ export function Explorer({processes,artifact,initial=null,mode='explorer',favori
      setRun({...row,bytes,...openPackage(bytes)});reset();
    }catch(e){status(e.message||String(e))}finally{wait(false)}
  }
- const rows=processes.filter(r=>(mode!=='favorites'||stars.includes(r.id))&&(!filesOnly||r.exported>0)&&r.status==='Succeeded'&&!r.dryRun&&r.packageLocation?.startsWith('Forge ZIP'));
+ const rows=processes.filter(r=>(mode!=='favorites'||stars.includes(r.id))&&r.status==='Succeeded'&&!r.dryRun&&r.packageLocation?.startsWith('Forge ZIP'));
  const issues=run?.issues||[],files=issues.flatMap(i=>i.attachments);
  const projects=[...new Set(issues.map(i=>i.issue.fields.project?.key).filter(Boolean))];
  const byProject=i=>filter==='All'||i.issue.fields.project?.key===filter;
@@ -60,10 +134,10 @@ export function Explorer({processes,artifact,initial=null,mode='explorer',favori
  const list=!run?available:issue||tab==='Attachments'?attachments:visible;
  const focused=issue||issues.find(i=>i.key===file?.key);
  return <main className="vault">
-   <div className="vhead"><h1>{filesOnly?'Attachments':mode==='favorites'?'Favorites':'Archives'}</h1>
+   <div className="vhead"><h1>{mode==='favorites'?'Favorites':'Archives'}</h1>
     {run&&<button className="vprimary" onClick={()=>saveFile(run.bytes,'Archiva-'+run.id+'.zip')}><Icon name="download"/> Download ZIP</button>}
    </div>
-   <div className="vpath"><button disabled={!run||!!initial&&!issue} onClick={()=>{reset();if(!initial)setRun(null)}}>{mode==='favorites'?'Favorites':filesOnly?'Choose archive':'All archives'}</button>
+   <div className="vpath"><button disabled={!run||!!initial&&!issue} onClick={()=>{reset();if(!initial)setRun(null)}}>{mode==='favorites'?'Favorites':'All archives'}</button>
    {run&&<><span>/</span><button disabled={!issue} onClick={reset}>{run.ruleName}</button></>}
    {issue&&<><span>/</span>{issue.key}</>}
    {run&&<time>{date(run.endedAt)}</time>}</div>
@@ -72,7 +146,7 @@ export function Explorer({processes,artifact,initial=null,mode='explorer',favori
     {!issue&&(!run||projects.length>1)&&<select aria-label={run?'Project':'Availability'} value={filter} onChange={e=>select(e.target.value)}><option value="All">{run?'All projects':'All statuses'}</option>{(run?projects:['Active','Expired']).map(p=><option key={String(p)}>{String(p)}</option>)}</select>}
     <div className="vmodes">{['grid','list'].map(mode=><button key={mode} aria-label={mode+' view'} aria-pressed={grid===(mode==='grid')} onClick={()=>layout(mode==='grid')}><Icon name={mode}/></button>)}</div>
    </div>
-   {run&&!issue&&!filesOnly&&<div className="vtypes">{['Issues','Attachments'].map((t,i)=><button key={t} aria-pressed={tab===t} onClick={()=>{show(t);preview(null)}}>{t} <small>{i?files.length:issues.length}</small></button>)}</div>}
+   {run&&!issue&&<div className="vtypes">{['Issues','Attachments'].map((t,i)=><button key={t} aria-pressed={tab===t} onClick={()=>{show(t);preview(null)}}>{t} <small>{i?files.length:issues.length}</small></button>)}</div>}
    {message&&<p role="status">{message}</p>}
    <div className={'vbody'+(focused?' split':'')}>
     <div>
@@ -95,7 +169,7 @@ export function Explorer({processes,artifact,initial=null,mode='explorer',favori
       </div>
     })}
     </div>
-    {!list.length&&<p className="vempty">{query||filter!=='All'?'No matches':issue||run?'No files here':mode==='favorites'?'No favorites yet':filesOnly?'No attachments':'No archives yet'}</p>}
+    {!list.length&&<p className="vempty">{query||filter!=='All'?'No matches':issue||run?'No files here':mode==='favorites'?'No favorites yet':'No archives yet'}</p>}
     </div>
     {focused&&<aside>
      <button className="vclose" aria-label="Close panel" onClick={()=>file?preview(null):reset()}><Icon name="close"/></button>

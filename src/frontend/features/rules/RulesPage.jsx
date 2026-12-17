@@ -39,13 +39,18 @@ export function RulesPage({ rules, executions = [], executionLimit = 5, catalog,
   const values = rule => [rule.displayId ?? rule.id, catalog.projects.filter(project => rule.projectIds.includes(project.id)).map(project => project.name).join(', '), describeSchedule(rule), describeIssueSelection(rule, catalog.filters), rule.exportPath, rule.attachmentHandling === 'export' ? 'Export attachments' : 'Do not export attachments', catalog.metadataFields.find(field => field.id === rule.metadataField)?.name ?? '—', rule.description || '—', '', rule.enabled ? 'Yes' : 'No'];
 
   return <main className="rules-layout">
-    <aside className="rule-sidebar">
-      {[['all', 'All rules'], ['project', 'Project rules'], ['global', 'Global rules']].map(([value, label]) => <button key={value} disabled={Boolean(editorContent)} className={scope === value ? 'active' : ''} onClick={() => { setScope(value); setPage(1); }}>{label}</button>)}
-    </aside>
     <section className="rules-content">
       {editorContent || <>
         <div className="toolbar"><div className="toolbar-left">
           <button className="button primary" onClick={onCreate}>Create rule</button>
+          <select className="rule-scope" aria-label="Rule scope" value={scope} onChange={event => {
+            setScope(event.target.value);
+            setPage(1);
+          }}>
+            <option value="all">All rules</option>
+            <option value="project">Project rules</option>
+            <option value="global">Global rules</option>
+          </select>
           <ProjectPicker projects={catalog.projects} selectedIds={projectIds} onChange={ids => { setProjectIds(ids); setPage(1); }}/>
         </div><button className="button" disabled={!visible.length} onClick={() => downloadCsv([headers, ...visible.map(values)])}>Export</button></div>
         <div className="table-scroll"><table><thead><tr>{headers.map(header => <th key={header}>{header}</th>)}<th>Actions</th></tr></thead><tbody>
