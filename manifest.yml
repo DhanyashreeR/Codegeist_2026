@@ -1,0 +1,70 @@
+modules:
+  scheduledTrigger:
+    - key: aca-audit-retention-trigger
+      function: aca-audit-retention-fn
+      interval: day
+    - key: vault-clock
+      function: vault-clock-fn
+      interval: fiveMinute
+  webtrigger:
+    - key: vault-local-download
+      function: local-download
+      urlFormat: v2
+      response:
+        type: dynamic
+  consumer:
+    - key: vault-consumer
+      queue: vault-queue
+      function: vault-job
+  jira:globalPage:
+    - key: aca-global-page
+      resource: aca-ui
+      resolver:
+        function: aca-resolver
+      title: Archive Vault
+      layout: basic
+      displayConditions:
+        isLoggedIn: true
+      pages:
+        - title: My Rules
+          route: my-rules
+        - title: Process Log
+          route: process-log
+        - title: Audit Log
+          route: audit-log
+        - title: Configuration
+          route: configuration
+  function:
+    - key: local-download
+      handler: backend/executions/delivery.deliver
+    - key: aca-resolver
+      handler: backend/resolvers/index.handler
+    - key: vault-clock-fn
+      handler: backend/executions/jobs.tick
+    - key: vault-job
+      handler: backend/executions/jobs.consume
+      timeoutSeconds: 600
+    - key: aca-audit-retention-fn
+      handler: backend/scheduled/audit-retention.handler
+resources:
+  - key: aca-ui
+    path: static/aca-ui
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/00000000-0000-4000-8000-000000000000
+permissions:
+  scopes:
+    read:jira-work:
+      allowImpersonation: true
+    read:jira-user:
+      allowImpersonation: true
+    storage:app: {}
+    write:confluence-file: {}
+  external:
+    fetch:
+      backend:
+        - address: https://automation.atlassian.com
+        - address: https://api.private.atlassian.com
