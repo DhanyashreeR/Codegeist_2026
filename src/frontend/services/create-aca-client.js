@@ -1,5 +1,6 @@
 import { invoke, requestJira } from '@forge/bridge';
-import { countMatchingIssues, fetchJiraCatalog, filterCatalogForAccess } from './jira-service.js';
+import {previewRule} from '../domain/wizard.js';
+import { fetchJiraCatalog, filterCatalogForAccess } from './jira-service.js';
 
 async function collectPages(functionKey) {
   const items = [];
@@ -45,6 +46,6 @@ export function createAcaClient() {
     requestRun: (id, expectedRevision, dryRun = false) => invoke('rules:request-run', {
       id, expectedRevision, dryRun, requestId: globalThis.crypto.randomUUID(),
     }),
-    checkIssues: jql => countMatchingIssues(requestJira, jql),
+    checkIssues: draft => previewRule(requestJira, draft),
   };
 }

@@ -140,7 +140,7 @@ export function AcaApp({ client }) {
     }
   }
 
-  async function save(draft, id) {
+  async function save(draft, id, dryRun = false) {
     setBusy(true);
     setError('');
     try {
@@ -148,6 +148,16 @@ export function AcaApp({ client }) {
       applyChange(result);
       setEditor(null);
       setNotice(id ? 'Rule updated.' : 'Rule created.');
+        if (dryRun) {
+          try {
+            const queued = await client.requestRun(result.rule.id, result.rule.revision, true);
+            applyChange(queued);
+            setNotice('Rule saved. Dry run queued in Activity.');
+          } catch (reason) {
+            setNotice('Rule saved.');
+            setError('Could not confirm the dry run. Check Activity. ' + (reason.message || ''));
+          }
+        }
     } finally {
       setBusy(false);
     }
@@ -189,7 +199,7 @@ export function AcaApp({ client }) {
             onDelete={rule => change(() => client.remove(rule.id, rule.revision), 'Rule deleted.', true)}
             onToggle={rule => change(() => client.setEnabled(rule.id, !rule.enabled, rule.revision), 'Rule status updated.')}
             onRun={(rule, dryRun) => change(() => client.requestRun(rule.id, rule.revision, dryRun), dryRun ? 'Dry run queued on Forge. Check Process Log for results.' : 'Archive queued on Forge. Expand the run in Process Log to download the ZIP.')}
-            editorContent={editor ? <RuleForm defaultPath={configuration.fileSharePath} rule={editorRule} catalog={catalog} onSave={save} onCancel={() => setEditor(null)} onCheckIssues={client.checkIssues}/> : undefined}/>
+            editorContent={editor ? <RuleForm allowDryRun={access.manualRuleExecutionEnabled && access.dryRunExecutionEnabled} defaultPath={configuration.fileSharePath} rule={editorRule} catalog={catalog} onSave={save} onCancel={() => setEditor(null)} onCheckIssues={client.checkIssues}/> : undefined}/>
         : page === 'configuration'
           ? access.canConfigure
             ? <ConfigurationPage configuration={configuration} rules={rules} auditEntries={configurationAudit} busy={busy} onSave={saveConfiguration}/>

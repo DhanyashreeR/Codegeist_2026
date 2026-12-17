@@ -6,7 +6,13 @@ Archiva is a Jira Cloud app built with Forge. It previews a rule, exports matchi
 
 Open Archiva from Jira Apps. Overview shows active rules, unexpired archives and recent activity. Create exports in My Rules. Open Archives to browse issue folders or Attachments to preview images and text and download files. Star archives to add them to your personal Favorites. Stars do not extend the 24-hour ZIP lifetime. Activity includes the process and audit logs. Administrators can configure access and notifications in Settings.
 
+## Guided rules
+
+Select projects and a filter or JQL, preview matches, choose content and destination, then review the schedule. Save & dry run is available for enabled rules when administrators allow it. Preview sizes cover attachment bytes only.
+
 ## Build and test
+
+The compiled Custom UI is tracked in static/aca-ui. After changing frontend source, rebuild and commit the updated bundle and any removed asset names together.
 
 Use Node 24, npm, the Forge CLI and Python 3.13 for the optional Windows helper.
 
@@ -16,7 +22,7 @@ Use Node 24, npm, the Forge CLI and Python 3.13 for the optional Windows helper.
     npm run build:ui
     python worker/test_delivery.py
 
-Run forge register to replace the placeholder app ID with your own. Run forge lint, deploy the development environment and install it on your test site. Review all requested permissions. Confluence publication requires Confluence on the same site.
+The manifest targets the shared Archiva Forge app. Existing contributors should keep its ID. For an independent installation, run forge register on your own copy. Run forge lint, deploy the development environment and install it on your test site. Review all requested permissions. Confluence publication requires Confluence on the same site.
 
 ## Automatic Windows delivery
 

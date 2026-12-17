@@ -51,10 +51,18 @@ Thumbs.db
 
 /.forge/
 
-/static/aca-ui/
+# Track the Forge UI bundle so a clean checkout can deploy.
 .env*
 *.xml
 *.zip
 *.sqlite*
 *.pem
 *.key
+
+# Retired standalone worker (private)
+/worker/aca_worker/
+/worker/tests/
+/worker/Start-ArchiveVault.ps1
+/worker/requirements.txt
+/worker/WINDOWS.md
+/worker/README.md

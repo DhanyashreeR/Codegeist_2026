@@ -45,7 +45,7 @@ app:
     name: nodejs24.x
     memoryMB: 256
     architecture: arm64
-  id: ari:cloud:ecosystem::app/00000000-0000-4000-8000-000000000000
+  id: ari:cloud:ecosystem::app/0059d972-4b53-4999-9388-38156389deaa
 permissions:
   scopes:
     read:jira-work:
