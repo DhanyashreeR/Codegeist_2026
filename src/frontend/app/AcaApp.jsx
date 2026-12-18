@@ -1,7 +1,9 @@
+import {Assistant} from '../features/Assistant.jsx';
 import {Navigation,Overview} from './Navigation.jsx';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {Explorer} from '../features/Explorer.jsx';
 import { invoke, view } from '@forge/bridge';
+import {Assets} from '../features/Assets.jsx';
 import { RuleForm } from '../features/rules/RuleForm.jsx';
 import { RulesPage } from '../features/rules/RulesPage.jsx';
 import { AuditLogPage } from '../features/logs/AuditLogPage.jsx';
@@ -27,6 +29,7 @@ export function AcaApp({ client }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const pendingDraft=useRef(null);
   const historyRef = useRef(null);
 
   const refresh = useCallback(async () => {
@@ -73,7 +76,8 @@ export function AcaApp({ client }) {
 
   const activatePage = useCallback((nextPage) => {
     setPage(nextPage);
-    setEditor(null);
+    setEditor(nextPage==='rules'?pendingDraft.current:null);
+    pendingDraft.current=null;
     setNotice('');
     if (nextPage === 'explorer' || nextPage === 'process' || nextPage === 'rules') {
       void client.processes().then(setProcesses).catch(reason => setError(reason instanceof Error ? reason.message : 'Unable to load process logs.'));
@@ -184,6 +188,10 @@ export function AcaApp({ client }) {
   return <div className="aca-shell archiva">
     <Navigation page={page} go={showPage} editing={!!editor} admin={access?.canConfigure}/>
     <div className="arch-main">
+    {access&&<Assistant page={page} editing={!!editor} onReview={draft=>{
+      if(page==='rules')setEditor(draft);
+      else{pendingDraft.current=draft;showPage('rules')}
+    }}/>}
     {['process','audit'].includes(page)&&<div className="arch-activity">{[['process','Process log'],['audit','Audit log']].map(([id,label])=><button key={id} className={page===id?'active':''} onClick={()=>showPage(id)}>{label}</button>)}</div>}
 
     {error && <div className="message error"><div><strong>Unable to complete the request</strong><p>{error}</p></div><button onClick={() => { setError(''); void refresh().catch(reason => setError(String(reason))); }}>Retry</button></div>}
@@ -191,7 +199,8 @@ export function AcaApp({ client }) {
 
     {!access || !catalog || !configuration
       ? <main className="loading"><span className="spinner"/><span>Loading Archiva…</span></main>
-      : page === 'overview' ? <Overview rules={rules} processes={processes} go={showPage}/>
+      : page==='assets'?<Assets catalog={catalog}/>
+      : page === 'overview' ? <Overview catalog={catalog} rules={rules} processes={processes} go={showPage}/>
       : ['explorer','attachments','favorites'].includes(page) ? <Explorer key={page} mode={page} favorites={favorites} processes={processes} artifact={payload=>invoke('vault:artifact',payload)}/>
       : page === 'rules'
         ? <RulesPage rules={rules} executions={processes} executionLimit={configuration.recentExecutionCount} catalog={catalog} busy={busy} onCreate={() => { setNotice(''); setEditor('new'); }} onEdit={setEditor}

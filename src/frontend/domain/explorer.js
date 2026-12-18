@@ -43,3 +43,4 @@ export async function verifiedZip(id,artifact,progress) {
     throw Error('Checksum mismatch. Please retry.');
   return new Uint8Array(buffer);
 }
+

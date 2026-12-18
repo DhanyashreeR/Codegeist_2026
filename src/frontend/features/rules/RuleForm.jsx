@@ -1,9 +1,68 @@
+import {AssetOptions} from '../Assets.jsx';
+import {Ask} from '../Assistant.jsx';
 import React,{useState,useRef} from 'react';
 import {newRule,supportedTimezones,validateRule,weekdayNames,describeSchedule,describeIssueSelection} from '../../../shared/domain/rules.js';
 import {choices,Field,SelectField} from '../../components/FormField.jsx';
 import {ProjectPicker} from '../../components/ProjectPicker.jsx';
 import {stepErrors,previewWarning,destinationKind} from '../../domain/wizard.js';
 import '../../styles/wizard.css';
+
+import {invoke,rovo} from '@forge/bridge';
+
+class SuggestionBoundary extends React.Component {
+ state={failed:false};
+ static getDerivedStateFromError(){return {failed:true}}
+ render(){
+  if(!this.state.failed)return this.props.children;
+  return <div role="alert">Rovo could not load. Your rule is still editable.
+   <button type="button" className="button" onClick={()=>this.setState({failed:false})}>Retry</button>
+  </div>;
+ }
+}
+
+function Suggest({projects,text,accept,filter}){
+
+ const [message,setMessage]=useState('');
+ const [busy,setBusy]=useState(false);
+ const timer=useRef(null);
+ React.useEffect(()=>()=>{clearTimeout(timer.current);timer.current=-1},[]);
+ async function suggest(){
+
+  timer.current=null;
+  setBusy(true);setMessage('Waiting for Rovo…');
+  function stop(msg){setMessage(msg);setBusy(false)}
+  try{
+   if(!await rovo.isEnabled())return stop('Rovo is unavailable. Enter JQL manually.');
+   const id=await invoke('archiva:assistant',{op:'beginSuggestion',projectIds:projects.map(p=>p.id)});
+   if(timer.current===-1)return;
+   const opening=rovo.open({type:'forge',agentKey:'archiva-ai',agentName:'Archiva AI',
+    prompt:'JQL suggestion request. Call the Suggest JQL action for project '+projects[0].key+'. Send the validated query back to the wizard using Suggest JQL, not Draft archive rule. Omit project clauses. Query text: '+JSON.stringify(text)});
+   Promise.resolve(opening).catch(()=>{if(timer.current!==-1){clearTimeout(timer.current);timer.current=-1;stop('Could not open Rovo. Try again.')}});
+   const end=Date.now()+570000;
+   async function check(){
+    if(timer.current===-1)return;
+    try{
+     /** @type {unknown} */ const result=await invoke('archiva:assistant',{op:'suggestion',id,projectIds:projects.map(p=>p.id)});
+     if(timer.current===-1)return;
+     if(typeof result==='string'&&result.trim()){stop('');accept(result.trim());return}
+     if(Date.now()>end)return stop('No suggestion received. Check Rovo chat and retry.');
+     timer.current=setTimeout(check,Date.now()>end-510000?8000:3000);
+    }catch{
+     if(timer.current===-1)return;
+     if(Date.now()>end)return stop('Suggestion expired. Try again.');
+     setMessage('Reconnecting to Rovo...');
+     timer.current=setTimeout(check,6000);
+    }
+   }
+   await check();
+  }catch{stop('Could not open Rovo. Try again.')}
+ }
+ return <div style={{display:'grid',gap:8,justifyItems:'start'}}>
+  <button type="button" className="button" disabled={busy||!projects.length||!text?.trim()} onClick={suggest}>✦ {filter?"Refine JQL":"Suggest JQL with Rovo"}</button>
+  <span role="status">{message}</span>
+  {busy&&<button type="button" className="link-button" onClick={()=>{clearTimeout(timer.current);timer.current=-1;setBusy(false);setMessage('')}}>Cancel suggestion</button>}
+ </div>
+}
 
 const zones=supportedTimezones.map(value=>({label:value,value}));
 const steps=['Select','Content','Destination','Review'];
@@ -23,8 +82,9 @@ export function RuleForm({rule,defaultPath='',catalog,onSave,onCancel,onCheckIss
  const [error,alert]=useState(''),[checking,checkBusy]=useState(false);
  const [result,preview]=useState(null),[failure,fail]=useState('');
  const version=useRef(0);
- const projects=catalog.projects.filter(p=>draft.projectIds.includes(p.id));
- const selected=draft.selection==='filter'&&catalog.filters.find(f=>f.id===draft.filterId);
+ const [applied,setApplied]=useState(null);
+ const projects=catalog.projects.filter(p=>draft.projectIds.map(String).includes(String(p.id)));
+ const selected=draft.selection==='filter' ? catalog.filters.find(f=>String(f.id)===String(draft.filterId)) : undefined;
  const name=draft.name.trim()||selected?.name||projects.map(p=>p.key).join(', ')+' archival rule';
  const next={...draft,name,scope:draft.projectIds.length>1?'global':'project',exportPath:draft.exportPath.trim(),description:draft.description.trim()};
  const files=draft.attachmentHandling==='export';
@@ -79,8 +139,9 @@ export function RuleForm({rule,defaultPath='',catalog,onSave,onCancel,onCheckIss
    <button className="button" disabled={checking||saving} onClick={check}>{result?'Refresh':'Preview'}</button>
  </div>;
  return <div className="rule-form aw">
-  <header><h2>{rule?'Edit archive rule':'Create archive rule'}</h2><button className="aw-close" aria-label="Close" disabled={saving} onClick={onCancel}>×</button></header>
+  <header><h2>{rule?.id?'Edit archive rule':'Create archive rule'}</h2><button className="aw-close" aria-label="Close" disabled={saving} onClick={onCancel}>×</button></header>
   <nav aria-label="Rule steps">{steps.map((title,i)=><button key={title} disabled={saving||i>=step} aria-current={i===step?'step':undefined} onClick={()=>move(i)}><b>{i<step?'✓':i+1}</b>{title}</button>)}</nav>
+  {(step===1||step===3)&&<Ask label={['','Suggest content','','Review risks'][step]} prompt={['','Suggest what to preserve','','Check dependencies before archiving'][step]+' for '+(projects.map(p=>p.key).join(', ')||'a project I specify')+(next.jql?' using '+next.jql.slice(0,600):'')}/>}
   {error&&<p role="alert" className="field-error">{error}</p>}
   {step===0&&<>
    <Field id="projects" label="Projects" error={errors.projects}>
@@ -88,7 +149,16 @@ export function RuleForm({rule,defaultPath='',catalog,onSave,onCancel,onCheckIss
    </Field>
    <Options label="Select issues using" items={[[ 'filter','Saved Jira filter'],['jql','Custom JQL']]} value={draft.selection} change={selection=>{if(selection!==draft.selection)update({selection,filterId:'',jql:''})}}/>
    {draft.selection==='filter'?<Field id="filter" label="Saved filter" error={errors.filterId||errors.jql}><SelectField id="filter" value={draft.filterId} placeholder="Choose a filter" options={catalog.filters.map(f=>({label:f.name,value:f.id}))} onChange={filterId=>update({filterId,jql:catalog.filters.find(f=>f.id===filterId)?.jql||''})}/></Field>:
-   <Field id="jql" label="JQL" error={errors.jql}><textarea id="jql" rows={3} value={draft.jql} onChange={e=>update({jql:e.target.value})}/></Field>}
+   <Field id="jql" label="JQL" error={errors.jql}><textarea placeholder="Enter JQL or describe the issues you want" id="jql" rows={3} value={draft.jql} onChange={e=>update({jql:e.target.value})}/></Field>} 
+   <SuggestionBoundary key={JSON.stringify([draft.selection,draft.filterId,draft.projectIds,draft.jql])}><Suggest
+    projects={projects} filter={draft.selection==='filter'}
+    text={draft.selection==='filter'?(selected?.jql||draft.jql||''):(draft.jql||'')}
+    accept={jql=>{
+     setApplied({before:{selection:draft.selection,filterId:draft.filterId,jql:draft.jql},jql,scope:JSON.stringify(draft.projectIds)});
+     update({selection:'jql',filterId:'',jql});
+    }}/></SuggestionBoundary>
+   {applied && draft.selection==='jql' && draft.jql===applied.jql && applied.scope===JSON.stringify(draft.projectIds) &&
+    <div role="status">Rovo JQL applied. <button className="button" type="button" onClick={()=>{update(applied.before);setApplied(null)}}>Undo</button></div>}
    {summary}
   </>}
   {step===1&&<>
@@ -98,7 +168,19 @@ export function RuleForm({rule,defaultPath='',catalog,onSave,onCancel,onCheckIss
     <label><input type="checkbox" checked={files} onChange={e=>update({attachmentHandling:e.target.checked?'export':'skip'})}/> Attachment files</label>
     <label><input type="checkbox" checked={draft.exportIssueHistory} onChange={e=>update({exportIssueHistory:e.target.checked})}/> Change history</label>
    </div>
-   <Field id="metadataField" label="Metadata field (optional)" error={errors.metadataField}><SelectField id="metadataField" value={draft.metadataField} placeholder="None" options={catalog.metadataFields.map(f=>({label:f.name,value:f.id}))} onChange={metadataField=>update({metadataField})}/></Field>
+   <Field id="assetMode" label="Asset governance" error={errors.assetMode}>
+    <select id="assetMode" value={draft.assetMode||'off'} onChange={e=>update({assetMode:e.target.value})}>
+     <option value="off">Off</option><option value="inspect">Evaluate only</option>
+     <option value="protect">Skip active, critical and uncertain links</option>
+     <option value="retired">Require all linked assets to be retired</option>
+    </select>
+   </Field>
+   {draft.assetMode&&draft.assetMode!=='off'&&<>
+    <AssetOptions draft={draft} update={update}/>
+    <label><input type="checkbox" checked={!!draft.assetMetadata} onChange={e=>update({assetMetadata:e.target.checked})}/> Include asset metadata in ZIP</label>
+    <p>Filters require every linked asset to match. Preview counts are before asset checks.</p>
+   </>}
+   <Field id="metadataField"  label="Metadata field (optional)" error={errors.metadataField}><SelectField id="metadataField" value={draft.metadataField} placeholder="None" options={catalog.metadataFields.map(f=>({label:f.name,value:f.id}))} onChange={metadataField=>update({metadataField})}/></Field>
    {summary}
   </>}
   {step===2&&<>
@@ -120,6 +202,7 @@ export function RuleForm({rule,defaultPath='',catalog,onSave,onCancel,onCheckIss
     <dl>
      <dt>Projects</dt><dd>{projects.map(p=>p.name).join(', ')}</dd>
      <dt>Selection</dt><dd>{describeIssueSelection(next,catalog.filters)}</dd>
+     {draft.assetMode&&draft.assetMode!=='off'&&<><dt>Assets</dt><dd>{draft.assetMode} {draft.assetAql} {draft.assetMetadata?'· Include metadata':''}</dd></>}
      <dt>Content</dt><dd>Issues, comments, links{files?', attachment files':''}{draft.exportIssueHistory?', history':''}</dd>
      {draft.metadataField&&<><dt>Metadata</dt><dd>{catalog.metadataFields.find(f=>f.id===draft.metadataField)?.name||draft.metadataField}</dd></>}
      <dt>Destination</dt><dd>{kind==='zip'?'ZIP · 24 hours':next.exportPath}</dd>
@@ -134,7 +217,7 @@ export function RuleForm({rule,defaultPath='',catalog,onSave,onCancel,onCheckIss
    {step>0&&<button className="button" disabled={saving} onClick={()=>move(step-1)}>Back</button>}
    {step<3?<button className="button primary" onClick={()=>move(step+1)}>Next →</button>:<>
     {allowDryRun&&draft.enabled&&!draft.manualRunRequest&&<button className="button" disabled={saving||checking} onClick={()=>save(true)}>Save &amp; dry run</button>}
-    <button className="button primary" disabled={saving||checking} onClick={()=>save(false)}>{saving?'Saving…':rule?'Save changes':'Save rule'}</button>
+    <button className="button primary" disabled={saving||checking} onClick={()=>save(false)}>{saving?'Saving…':rule?.id?'Save changes':'Save rule'}</button>
    </>}
   </footer>
  </div>

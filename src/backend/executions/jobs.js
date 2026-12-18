@@ -94,12 +94,13 @@ export async function tick(){
     cursor=page.nextCursor;
   }while(cursor);
 }
+import {inspect} from '../assets/service.js';
 async function readIssues(jira,rule){
   const issues=[];
   let nextPageToken;
   do{
     const response=await jira.requestJira(route`/rest/api/3/search/jql`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
-      jql:scopedQuery(rule),fields:['project','summary','description','created','updated','status','resolution','issuetype','labels','issuelinks','attachment','assignee','reporter','priority',...(rule.metadataField?[rule.metadataField]:[])],maxResults:MAX_ITEMS+1,nextPageToken
+      jql:scopedQuery(rule),fields:['project','summary','description','created','updated','status','resolution','resolutiondate','issuetype','labels','issuelinks','attachment','assignee','reporter','priority',...(rule.metadataField?[rule.metadataField]:[])],maxResults:MAX_ITEMS+1,nextPageToken
     })});
     const page=await (await checked(response,'Jira search')).json();
     issues.push(...page.issues);
@@ -138,7 +139,15 @@ export async function consume({body:job}){
     if(!actor)throw Error('Rule owner is missing.');
     requireRecordAccess(await requireAcaAccess({accountId:actor,offline:true}),rule);
     const jira=api.asUser(actor);
-    const issues=await readIssues(jira,rule);
+    const found=await readIssues(jira,rule);
+    let issues=found;
+    if(rule.assetMode&&rule.assetMode!=='off'){
+      const rows=await inspect(jira,found,rule);
+      issues=rows.filter(r=>r.include).map(({issue,assets})=>{
+        if(rule.assetMetadata)issue.archivaAssets=assets;
+        return issue;
+      });
+    }
     const snapshot=await buildSnapshot(rule,issues,base.dryRun,async aid=>{
       const r=await checked(await jira.requestJira(route`/rest/api/3/attachment/content/${aid}?redirect=false`),'Attachment');
       return new Uint8Array(await r.arrayBuffer());
@@ -155,7 +164,7 @@ export async function consume({body:job}){
       }
       await kvs.set(key(id),{actor,count,hash:digest(buf),expires:Date.now()+86400000},ttl);
     }
-    await recordExecution({...base,status:'Succeeded',endedAt:stamp(),issuesFound:issues.length,issuesProcessed:issues.length,issuesArchived:zip?issues.length:0,attachmentsDownloaded,issueDetails,packageLocation:zip?'Forge ZIP • 24 hours':''});
+    await recordExecution({...base,status:'Succeeded',endedAt:stamp(),issuesFound:found.length,issuesSkipped:found.length-issues.length,issuesProcessed:issues.length,issuesArchived:zip?issues.length:0,attachmentsDownloaded,issueDetails,packageLocation:zip?'Forge ZIP • 24 hours':''});
     console.info('Archive completed',id,issues.length,attachmentsDownloaded,zip?.length||0);
   }catch(e){
     await fail(job,rule||{ruleId},e);
@@ -176,10 +185,22 @@ export async function artifact({payload,context}){
     const buf=Buffer.concat(buffers);
     if(digest(buf)!==info.hash)throw Error('Archive verification failed.');
     const boundary='vault'+randomUUID();
-    const body=Buffer.concat([Buffer.from('--'+boundary+'\r\nContent-Disposition: form-data; name="file"; filename="ArchiveVault-'+id+'.zip"\r\nContent-Type: application/zip\r\n\r\n'),buf,Buffer.from('\r\n--'+boundary+'--\r\n')]);
-    const resp=await api.asUser().requestConfluence(route`/wiki/rest/api/content/${pageId}/child/attachment`,{method:'POST',headers:{'X-Atlassian-Token':'nocheck','Content-Type':'multipart/form-data; boundary='+boundary},body:new Uint8Array(body).buffer});
-    await checked(resp,'Confluence upload');
-    return {published:true};
+    const body=Buffer.concat([Buffer.from('--'+boundary+'\r\nContent-Disposition: form-data; name="file"; filename="ArchiveVault-'+id+'.zip"\r\nContent-Type: application/zip\r\n\r\n'),buf,Buffer.from('\r\n--'+boundary+'\r\nContent-Disposition: form-data; name="minorEdit"\r\n\r\ntrue\r\n--'+boundary+'--\r\n')]);
+    const resp=await api.asUser().requestConfluence(route`/wiki/rest/api/content/${pageId}/child/attachment`,{method:'PUT',headers:{'X-Atlassian-Token':'nocheck','Content-Type':'multipart/form-data; boundary='+boundary},body:new Uint8Array(body).buffer});
+    if(!resp.ok){
+      const detail=await resp.json().catch(()=>null);
+      const reason=String(detail?.message||detail?.errors?.[0]?.message||resp.statusText||'Check page access and attachment restrictions.').slice(0,300);
+      throw Error('Confluence page '+pageId+' upload HTTP '+resp.status+' — '+reason);
+    }
+    const receipt=await resp.json().catch(()=>null);
+    const filename='ArchiveVault-'+id+'.zip';
+    const items=Array.isArray(receipt?.results)?receipt.results:[receipt];
+    const file=items.find(item=>item?.id && item.title===filename && item.type==='attachment');
+    if(!file || (file.container?.id!=null && String(file.container.id)!==String(pageId)) ||
+       (file.extensions?.fileSize!=null && Number(file.extensions.fileSize)!==buf.length)){
+      throw Error('Confluence did not confirm the expected ZIP. Check page attachments before retrying.');
+    }
+    return {published:true,filename,attachmentId:String(file.id),pageId:String(pageId)};
   }
   if(index===undefined)return {count:info.count,hash:info.hash};
   if(!Number.isInteger(index)||index<0||index>=info.count)throw Error('Invalid chunk.');

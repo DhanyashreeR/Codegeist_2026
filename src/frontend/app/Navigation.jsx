@@ -1,6 +1,8 @@
+import {Intelligence} from '../features/Assistant.jsx';
 import React from 'react';
 
 const paths={
+ assets:'M12 2 22 7v10l-10 5-10-5V7z M2 7l10 5 10-5 M12 12v10',
  overview:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
  rules:'M4 6h4m4 0h8M4 12h10m4 0h2M4 18h2m4 0h10 M8 4h4v4H8z M14 10h4v4h-4z M6 16h4v4H6z',
  explorer:'M3 4h18v5H3z M5 9v11h14V9 M10 13h4',
@@ -12,18 +14,19 @@ const paths={
 export function SymbolIcon({name}){
  return <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]}/></svg>
 }
-const links=[['overview','Overview'],['rules','My Rules'],['explorer','Archives'],['attachments','Attachments'],['favorites','Favorites'],['process','Activity'],['configuration','Settings']];
+const links=[['overview','Overview'],['rules','My Rules'],['explorer','Archives'],['attachments','Attachments'],['assets','Assets'],['favorites','Favorites'],['process','Activity'],['configuration','Settings']];
 export function Navigation({page,go,editing,admin}){
  return <nav className="arch-nav" aria-label="Archiva">
   <div className="arch-brand"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#6044de"/><path d="M6 23l12 6 12-6" stroke="#8ffff3" strokeWidth="3" fill="none"/><path d="M6 17l12 6 12-6" stroke="#c7bbff" strokeWidth="3" fill="none"/><path d="M6 12l12-6 12 6-12 6z" fill="white"/></svg>Archiva</div>
   {links.filter(([id])=>admin||id!=='configuration').map(([id,label])=><button key={id} disabled={editing} aria-current={(page==='audit'?'process':page)===id?'page':undefined} onClick={()=>go(id)}><SymbolIcon name={id}/>{label}</button>)}
  </nav>
 }
-export function Overview({rules,processes,go}){
+export function Overview({catalog,rules,processes,go}){
  const archives=processes.filter(r=>!r.dryRun&&r.status==='Succeeded'&&r.packageLocation?.startsWith('Forge ZIP')&&Date.parse(r.endedAt)+86400000>Date.now());
  const metrics=[['rules','Active rules',rules.filter(r=>r.enabled).length],['explorer','Unexpired archives',archives.length],['attachments','Files in archives',archives.reduce((n,r)=>n+(r.exported||0),0)]];
  return <main className="arch-home"><h1>Overview</h1>
   <div className="arch-metrics">{metrics.map(([id,label,value])=><button key={id} onClick={()=>go(id)}><i><SymbolIcon name={id}/></i><span>{label}</span><strong>{value}</strong></button>)}</div>
+  <Intelligence catalog={catalog}/>
   <section><header><h2>Recent activity</h2><button onClick={()=>go('process')}>View all →</button></header>
   {!processes.length&&<p>No runs yet</p>}
   {processes.slice(0,7).map(row=><div className="arch-run" key={row.id}>

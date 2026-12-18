@@ -1,3 +1,12 @@
+import {Ask} from '../Assistant.jsx';
+function recovery(entry){
+ const text=String(entry.error||'');
+ if(entry.delivery?.delivered===false)return 'Check the paired folder and Windows helper. Download the ZIP before expiry.';
+ if(/10 MiB|50 issues|exceeds/i.test(text))return 'Split the filter into smaller batches or skip attachment files.';
+ if(/403|permission|unauthorized|access/i.test(text))return 'Check project permissions for the user who ran this export.';
+ if(/rule changed|disabled/i.test(text))return 'Open the latest rule and verify it is enabled.';
+ return 'Review the rule and try a dry run before exporting again.';
+}
 import { ArchiveActions } from "../../components/ArchiveActions.jsx";
 import React, { useEffect, useMemo, useState } from 'react';
 import { duration, logDate } from '../../domain/log-format.js';
@@ -23,6 +32,7 @@ function GeneralDetails({ entry }) {
     {entry.delivery && <div><dt>Local delivery</dt><dd>{entry.delivery.delivered ? entry.destination+' / Run-'+entry.id+' · '+logDate(entry.delivery.at) : 'Copy failed. The Windows helper will retry while the ZIP is available.'}</dd></div>}
     <div><dt>Verified output</dt><dd>{entry.dryRun ? 'Preview only' : entry.packageLocation || '—'}</dd></div>
     {entry.notification && <div><dt>Error email</dt><dd>{entry.notification}</dd></div>}
+    {(entry.status==='Failed'||entry.delivery?.delivered===false)&&<div><dt>Next step</dt><dd>{recovery(entry)} <Ask label="Explain failure" prompt={'Check the failed Archiva execution '+entry.id+' and suggest a fix. If absent from recent failures, say so.'}/></dd></div>}
     {entry.errorDetails?.length > 0 && <div><dt>Failure details</dt><dd>{entry.errorDetails.join(' • ')}</dd></div>}
     <div><dt>Total issues found:</dt><dd>{entry.found ?? 0}</dd></div>
     <div><dt>Issues processed:</dt><dd>{entry.processed ?? 0}</dd></div>

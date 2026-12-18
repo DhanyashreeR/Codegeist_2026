@@ -4,6 +4,7 @@
  * tabs from drifting apart.
  */
 export const PAGE_ROUTES = Object.freeze({
+  assets:'/assets',
   overview: '/overview',
   attachments: '/attachments',
   favorites: '/favorites',

@@ -35,7 +35,12 @@ export async function buildSnapshot(rule, issues, dry, download, enrich) {
     issueDetails.push({issueKey:key,updatedAt:fields.updated,specialId:String(fields[rule.metadataField] ?? key).slice(0,1000),directory:dry?'':key+'/',status:dry?'Would archive':'Archived'});
     if(!dry) {
       await enrich(issue);
-      add(key+'/issue.json', strToU8(JSON.stringify(issue,null,2)));
+      const {archivaAssets,...record}=issue;
+      add(key+'/issue.json',strToU8(JSON.stringify(record,null,2)));
+      if(archivaAssets&&rule.assetMetadata&&rule.assetMode&&rule.assetMode!=='off'){
+        add(key+'/assets/asset-details.json',strToU8(JSON.stringify(archivaAssets,null,2)));
+        add(key+'/assets/relationships.json',strToU8(JSON.stringify({issue:key,assets:archivaAssets.map(a=>a.key)})));
+      }
     }
     if(rule.attachmentHandling==='export') for(const a of fields.attachment??[]) {
       check(a.size);
@@ -47,6 +52,7 @@ export async function buildSnapshot(rule, issues, dry, download, enrich) {
       attachmentsDownloaded++;
     }
   }
+  if(!dry&&rule.assetMetadata&&rule.assetMode&&rule.assetMode!=='off')add('asset-summary.json',strToU8(JSON.stringify(issues.map(i=>({issue:i.key,assets:(i.archivaAssets||[]).map(a=>({key:a.key,decision:a.decision}))})),null,2)));
   if(!dry) add('manifest.json',strToU8(JSON.stringify({rule:rule.name,issues:issueDetails,attachmentsDownloaded},null,2)));
   return {issueDetails,attachmentsDownloaded,zip:dry?null:zipSync(files,{level:1})};
 }

@@ -41,7 +41,7 @@ export function destinationKind(path){
   return 'folder';
 }
 
-const groups=[['projects','selection','filterId','jql'],['attachmentHandling','metadataField'],['destinationId','exportPath','frequency','weekdays','monthDay','time','timezone'],['name','description']];
+const groups=[['projects','selection','filterId','jql'],['attachmentHandling','metadataField','assetMode'],['destinationId','exportPath','frequency','weekdays','monthDay','time','timezone'],['name','description']];
 export function stepErrors(errors,step){
   return Object.fromEntries(Object.entries(errors).filter(([key])=>groups[step].includes(key)));
 }

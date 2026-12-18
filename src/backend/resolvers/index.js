@@ -1,3 +1,4 @@
+import {assistant} from '../assistant/actions.js';
 import {kvs} from '@forge/kvs';
 import {requireAcaAccess,requireRecordAccess} from '../rules/authorization.js';
 import {getExecution} from '../executions/execution-repository.js';
@@ -26,7 +27,10 @@ async function favorites({context,payload}){
   await kvs.set(key,next);
   return next;
 }
+import {assets} from '../assets/service.js';
 export const handler = makeResolver({
+  'archiva:assets':assets,
+  'archiva:assistant': assistant,
   'archiva:favorites': favorites,
   'access:get': ({ payload, context }) => getAccessSummary(payload, context),
   'rules:list': ({ payload, context }) => listRules(payload, context),

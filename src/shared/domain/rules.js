@@ -14,6 +14,7 @@ export function newRule() {
   return {
     name: '', scope: 'project', projectIds: [], frequency: 'daily', weekdays: [1], monthDay: 1,
     time: '10:00', timezone: defaultTimezone, selection: 'filter', jql: '', filterId: '',
+    assetMode:'off',assetSchema:'',assetAql:'',assetMetadata:false,
     destinationId: 'ACA_ARCHIVE', exportPath: '', attachmentHandling: 'export', exportIssueHistory: false, metadataField: '',
     description: '', enabled: true, exportAllNextRun: false,
   };
@@ -45,6 +46,7 @@ export function normalizeRule(input = {}) {
     // subsequent save or worker execution.
     exportPath: text(draft.exportPath || draft.relativeSubfolder, 500),
     attachmentHandling: text(draft.attachmentHandling || 'export', 20).toLowerCase(),
+    assetMode:text(draft.assetMode||'off'),assetSchema:text(draft.assetSchema),assetAql:text(draft.assetAql),assetMetadata:draft.assetMetadata===true,
     exportIssueHistory: Boolean(draft.exportIssueHistory),
     metadataField: text(draft.metadataField, 255),
     description: text(draft.description, 2000),
@@ -67,6 +69,7 @@ export function validateRule(rule) {
   if (rule.selection === 'filter' && (!rule.filterId || rule.filterId.length > 100)) errors.filterId = 'Choose a valid saved Jira filter.';
   if (!approvedDestinationIds.includes(rule.destinationId)) errors.destinationId = 'Select an approved archive destination.';
   if (!validExportPath(rule.exportPath)) errors.exportPath = 'Enter an absolute folder, network share or HTTPS destination (up to 500 characters). Remove credentials, unsafe segments or access tokens.';
+  if(!['off','inspect','protect','retired'].includes(rule.assetMode||'off')||!/^\d{0,20}$/.test(rule.assetSchema||'')||(rule.assetAql||'').length>1000)errors.assetMode='Invalid asset policy, schema or AQL.';
   if (!attachmentOptions.includes(rule.attachmentHandling)) errors.attachmentHandling = 'Select attachment handling.';
   if (rule.metadataField.length > 255) errors.metadataField = 'Select a valid metadata custom field.';
   if (!rule.description || rule.description.length > 2000) errors.description = 'Enter a description of at most 2,000 characters.';
