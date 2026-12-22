@@ -1,0 +1,18 @@
+.publicDemo{background:#f3efff;min-height:100vh;color:#262243;font:16px/1.55 system-ui,sans-serif;padding:4vw}
+.publicDemo main{max-width:880px;margin:auto}
+.publicDemo header,.publicDemo nav{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.publicDemo header{justify-content:space-between;color:#593abb;font-size:14px}
+.publicDemo strong{font-size:26px;letter-spacing:-1px}
+.publicDemo nav{margin:24px 0;border-bottom:1px solid #dad2f4;padding-bottom:18px}
+.publicDemo button,.publicDemo input,.publicDemo select{font:inherit;padding:9px 15px;border:1px solid #dad2f4;background:white;color:#433779;border-radius:10px;cursor:pointer}
+.publicDemo button[aria-pressed=true],.publicDemo button:hover,.publicDemo .start{background:#5a40cc;color:white}
+.publicDemo details,.publicDemo section{padding:20px;background:white;border-radius:14px;margin:14px 0;box-shadow:0 2px 6px #42279c0b}
+.publicDemo summary{cursor:pointer;font-weight:550}
+.publicDemo b{color:#5942bd;margin-right:10px}
+.publicDemo em{float:right;border-radius:8px;padding:3px 10px;font:600 13px/1.5 system-ui}
+.publicDemo .Ready{background:#d3f8ea;color:#14654c}
+.publicDemo .Review{background:#fff0c6;color:#805307}
+.publicDemo .Retain{background:#ffe4ea;color:#9d2544}
+.publicDemo label{display:block;margin-bottom:18px}
+.publicDemo input[type=checkbox]{min-height:auto}
+.publicDemo input[type=search]{width:100%;cursor:text}

@@ -1,4 +1,25 @@
 modules:
+  rovo:skill:
+    - key: archive-risk-advisor
+      source:
+        dir: skills/archive-risk-advisor
+      dependencies:
+        tools:
+          - analyze-archive-readiness
+          - check-dependencies
+    - key: knowledge-rescue
+      source:
+        dir: skills/knowledge-rescue
+      dependencies:
+        tools:
+          - rescue-knowledge
+          - prepare-knowledge
+    - key: asset-lifecycle-advisor
+      source:
+        dir: skills/asset-lifecycle-advisor
+      dependencies:
+        tools:
+          - inspect-linked-assets
   rovo:agent:
     - key: archiva-ai
       name: Archiva AI
@@ -31,6 +52,10 @@ modules:
         archive metadata. On request use Prepare knowledge draft then direct the user to Review drafts.
         Never publish, execute, delete, or claim a draft was applied. For failures give evidence and
         actionable next steps in Activity or My Rules. Report tool failures clearly. Never ask for tokens.
+      skills:
+        - archive-risk-advisor
+        - knowledge-rescue
+        - asset-lifecycle-advisor
       conversationStarters:
         - Which issues are ready to archive?
         - Which archived attachments are duplicates?
@@ -327,8 +352,8 @@ modules:
         function: aca-resolver
       title: Archiva
       layout: basic
-      displayConditions:
-        isLoggedIn: true
+      unlicensedAccess:
+        - anonymous
   function:
     - key: ai-readiness
       handler: backend/assistant/actions.readiness
@@ -371,6 +396,13 @@ resources:
   - key: aca-ui
     path: static/aca-ui
 app:
+  rovo:
+    tag: archiva
+    description: Assess Jira archive risk, inspect linked assets and preserve decisions for review.
+    keywords:
+      - archiving
+      - assets
+      - knowledge
   runtime:
     name: nodejs24.x
     memoryMB: 256

@@ -28,7 +28,8 @@ async function favorites({context,payload}){
   return next;
 }
 import {assets} from '../assets/service.js';
-export const handler = makeResolver({
+import { signedInOnly } from './signed-in.js';
+export const handler = makeResolver(signedInOnly({
   'archiva:assets':assets,
   'archiva:assistant': assistant,
   'archiva:favorites': favorites,
@@ -46,4 +47,4 @@ export const handler = makeResolver({
   'configuration:get': ({ payload, context }) => getConfiguration(payload, context),
   'configuration:save': ({ payload, context }) => saveConfiguration(payload, context),
   'configuration-audit:list': ({ payload, context }) => listConfigurationAudit(payload, context),
-});
+}));
